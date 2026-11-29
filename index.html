@@ -372,6 +372,7 @@ textarea.note,.field textarea{width:100%;min-height:64px;border:1px solid var(--
 @media (max-width:760px){.fab{display:inline-flex;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:15;box-shadow:var(--shadow)} .hide-m{display:none}}
 
 /* ===== LOTO MODULE CSS (prefix lt-) ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lt-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:8px 0 10px}
 .lt-h1{font:700 30px/1.1 var(--f-head);margin:2px 0 0;letter-spacing:-.01em}
 .lt-h2{font:600 20px/1.25 var(--f-head);margin:10px 0}
@@ -435,7 +436,7 @@ textarea.note,.field textarea{width:100%;min-height:64px;border:1px solid var(--
 .lt-search{flex:1;min-width:200px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--surface);color:inherit}
 .lt-sheetbar{gap:8px;flex-wrap:wrap}
 .lt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 30px;border-radius:6px}
-.lt-doc{background:#fff;color:#000;width:880px;padding:16px;box-sizing:border-box;font-family:'Quicksand',var(--f-body);font-weight:500}
+.lt-doc{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#fff;color:#000;width:880px;padding:16px;box-sizing:border-box;font-family:'Quicksand',var(--f-body);font-weight:500}
 .lt-sec+.lt-sec{margin-top:8px}
 .lt-sheet{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;line-height:1.25}
 .lt-sheet td{border:1px solid #bfbfbf;padding:4px 5px;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line}
@@ -479,6 +480,13 @@ textarea.note,.field textarea{width:100%;min-height:64px;border:1px solid var(--
 .lt-tab{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface);border-radius:10px;overflow:hidden}.lt-tab th,.lt-tab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}.lt-tab th{font-size:11px;text-transform:uppercase;color:var(--muted)}
 .lt-pdf{width:820px;padding:0}
 .lt-urow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.lt-urow>div{flex:1;min-width:160px;display:flex;flex-direction:column}.lt-urow .muted{font-size:12.5px}.lt-urow select{min-height:38px;border-radius:8px}
+.lt-scroll,.lt-sheet,.lt-sheet *{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.lt-cellbtn{font:700 11px var(--f-body);color:#fff;background:#702062;border:0;border-radius:6px;padding:6px 8px;cursor:pointer;white-space:nowrap;box-shadow:0 0 0 3px rgba(112,32,98,.18)}
+.lt-next{position:sticky;top:8px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border:2px solid #702062;border-radius:14px;padding:10px 12px;margin:10px 0;box-shadow:0 6px 20px rgba(112,32,98,.15);font-size:14px}
+.lt-next.done{border-color:var(--ok);color:var(--ok);font-weight:600;position:static;box-shadow:none}
+.lt-nextb{display:flex;gap:8px;flex-wrap:wrap}.lt-nextb .btn{min-height:44px}
+@media (max-width:560px){.lt-nextb{width:100%}.lt-nextb .btn{flex:1}}
+.lt-viewsw{display:flex;gap:6px;margin:4px 0 10px}.lt-viewsw .chip[aria-pressed="true"]{background:#702062;color:#fff;border-color:#702062}
 </style>
 
 <header class="top"><div class="top-in">
@@ -2284,10 +2292,12 @@ const bar=t=>`<tr><td colspan="9" class="lt-bar">${esc(t)}</td></tr>`;
 const lab=(t,cs=1,dark)=>`<td colspan="${cs}" class="${dark?'lt-lab2':'lt-lab'}">${esc(t)}</td>`;
 const val=(v,cs=1,cls='')=>`<td colspan="${cs}" class="lt-val ${cls}">${v||''}</td>`;
 const box=(on,extra='')=>`<span class="lt-box ${on?'on':''}">${on?'✓':''}</span>${extra}`;
-function doneCell(e){if(!e)return box(false);return box(true,` <b>${esc(ini(e.name))}</b> ${hm(e.at)}${e.ai&&!e.ai.ok&&!e.ai.pending&&!e.ai.skipped?' <span class="lt-flag">!</span>':''}`)}
+function doneCell(e,act){if(!e)return act||box(false);return box(true,` <b>${esc(ini(e.name))}</b> ${hm(e.at)}${e.ai&&!e.ai.ok&&!e.ai.pending&&!e.ai.skipped?' <span class="lt-flag">!</span>':''}`)}
 function sigImg(e){return e&&e.sig?`<img class="lt-sigimg" alt="Signature" src="${e.sig}">`:''}
-function sheetHTML(f,j,st){
-  const d=st?st.done:{};const tblock=(rows)=>`<div class="lt-sec"><table class="lt-sheet">${cg}${rows}</table></div>`;
+function sheetHTML(f,j,st,ia){
+  const d=st?st.done:{};
+  const act=k=>{if(!ia||!st||!st.prep)return '';const cur=k.startsWith('rest')?(st.est&&!Object.keys(st.openPartial).length&&st.nextRest&&st.nextRest.k===k):(st.nextIso&&st.nextIso.k===k);return cur?`<button class="lt-cellbtn" data-ltphoto="${esc(j.id)}|${esc(k)}">📷 Photo</button>`:''};
+  const sigBtn=(kind,lbl)=>ia?`<button class="lt-cellbtn" data-${kind}="${esc(j.id)}">✍ ${lbl}</button>`:'';const tblock=(rows)=>`<div class="lt-sec"><table class="lt-sheet">${cg}${rows}</table></div>`;
   const t1=(f.t1||[]),t2=(f.t2||[]),t3=(f.t3||[]),rest=restOf(f);
   const pe=st&&st.prep;
   let h='';
@@ -2296,20 +2306,20 @@ function sheetHTML(f,j,st){
    <tr>${lab('Site:',2)}${val(esc(f.site),7)}</tr><tr>${lab('Turbine type / version:',2)}${val(esc(f.type),7)}</tr>
    <tr>${lab('Equipment:',2)}${val(esc(f.equipment),7)}</tr><tr>${lab('PURPOSE OF LOTO',2)}${val(esc(f.purpose),7)}</tr><tr class="sp"><td colspan="9"></td></tr>
    <tr>${lab('Turbine No.:',2)}${val(esc(j?j.turbine:''),3)}${lab('Date:',1)}${val(j?dts(j.createdAt):'',3)}</tr>
-   <tr>${lab('Preparation before LOTO',2)}${val('PPE')}${val(box(pe&&pe.ppe))}${val('LOTO instructions or/and Schematics',2)}${val(box(pe&&pe.instr))}${val('LOTO kit')}${val(box(pe&&pe.kit))}</tr>
+   <tr>${lab('Preparation before LOTO',2)}${val('PPE')}${val(ia&&!pe?`<button class="lt-cellbtn" data-ltprepdlg="${esc(j.id)}">☐ Confirm</button>`:box(pe&&pe.ppe))}${val('LOTO instructions or/and Schematics',2)}${val(box(pe&&pe.instr))}${val('LOTO kit')}${val(box(pe&&pe.kit))}</tr>
    <tr>${lab('Comments / Notes:',2)}${val(esc(pe&&pe.comments||''),7,'lt-tall')}</tr>`);
   const nof=`<tr><td colspan="9" class="lt-nof">— NO FURTHER ISOLATION STEPS —</td></tr>`;
   h+=tblock(`${bar('ISOLATION PROCEDURE — TABLE 1: ENERGY SOURCES')}<tr><td colspan="9" class="lt-note">List all active energy sources: electrical (VAC/VDC), mechanical, hydraulic, pneumatic, thermal, gravitational.</td></tr>
    <tr class="lt-hd"><td>ID</td><td>Energy Source Description</td><td>Type &amp; Magnitude of Energy</td><td>Location ID &amp; Description</td><td>Isolation Position</td><td>Method to Verify De-energisation</td><td>Location to Verify De-energisation</td><td colspan="2">Isolation Completed (Initials &amp; Time)</td></tr>
-   ${t1.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.pos)}</b></td><td>${esc(r.verify)}</td><td>${esc(r.where)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t1:'+r.id])}</td></tr>`).join('')}${nof}`);
+   ${t1.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.pos)}</b></td><td>${esc(r.verify)}</td><td>${esc(r.where)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t1:'+r.id],act('iso:t1:'+r.id))}</td></tr>`).join('')}${nof}`);
   h+=tblock(`${bar('ISOLATION PROCEDURE — TABLE 2: STORED ENERGIES')}${t2.length?`<tr><td colspan="9" class="lt-note">List all stored/residual energies. If none applicable, record 'N/A' in the ID field and initial the Completed column.</td></tr>
    <tr class="lt-hd"><td>ID</td><td>Storage Energy Description</td><td>Type &amp; Magnitude of Energy</td><td>Location ID &amp; Description</td><td>Method to Dissipate Stored Energy</td><td>Method to Verify De-energisation</td><td>Location to Verify De-energisation</td><td colspan="2">Isolation Completed (Initials &amp; Time)</td></tr>
-   ${t2.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.dissipate)}</b></td><td>${esc(r.verify)}</td><td>${esc(r.where)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t2:'+r.id])}</td></tr>`).join('')}${nof}`:`<tr><td colspan="9" class="lt-na">NA</td></tr>`}`);
+   ${t2.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.dissipate)}</b></td><td>${esc(r.verify)}</td><td>${esc(r.where)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t2:'+r.id],act('iso:t2:'+r.id))}</td></tr>`).join('')}${nof}`:`<tr><td colspan="9" class="lt-na">NA</td></tr>`}`);
   h+=tblock(`${bar('OPTIONAL ISOLATION PROCEDURE — TABLE 3: EQUIPMENT PROTECTION (Control Voltages <50V AC/DC)')}${t3.length?`<tr><td colspan="9" class="lt-note">Control and instrumentation voltages below 50 V. Isolated to protect the equipment; this does not replace the isolation recorded in Table 1.${st&&st.skipT3?' <b>Not applied for this LOTO.</b>':''}</td></tr>
    <tr class="lt-hd"><td>ID</td><td>Energy Source Description</td><td>Type &amp; Magnitude of Energy</td><td>Location ID &amp; Description</td><td>Isolation Position</td><td colspan="2">Observation</td><td colspan="2">Isolation Completed (Initials &amp; Time)</td></tr>
-   ${t3.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.pos)}</b></td><td colspan="2">${esc(r.obs)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t3:'+r.id])}</td></tr>`).join('')}${nof}`:`<tr><td colspan="9" class="lt-na">NA</td></tr>`}`);
+   ${t3.map(r=>`<tr class="lt-row"><td class="lt-id">${esc(r.id)}</td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td>${esc(r.loc)}</td><td><b>${esc(r.pos)}</b></td><td colspan="2">${esc(r.obs)}</td><td colspan="2" class="lt-done">${doneCell(d['iso:t3:'+r.id],act('iso:t3:'+r.id))}</td></tr>`).join('')}${nof}`:`<tr><td colspan="9" class="lt-na">NA</td></tr>`}`);
   const tr=st?st.transfers:[];const P3=[st&&st.est,tr[0],tr[1]];
-  const pc=(i,k)=>{const e=P3[i];return k==='sig'?sigImg(e):k==='name'?esc(e?e.name:''):k==='co'?esc(e?e.company||'':''):(e?dts(e.at):'')};
+  const pc=(i,k)=>{const e=P3[i];return k==='sig'?(e?sigImg(e):i===0&&st&&st.isoDone&&!st.est?sigBtn('ltest','Sign'):''):k==='name'?esc(e?e.name:''):k==='co'?esc(e?e.company||'':''):(e?dts(e.at):'')};
   h+=tblock(`${bar('PERSON IN CHARGE OF THE LOTO   ⚠  REMEMBER: TEST FOR ABSENCE OF ENERGY IN THE WORKING AREA BEFORE STARTING WORK')}
    <tr>${lab('LOTO Established by:',3)}${lab('LOTO Transferred to:',3)}${lab('LOTO Transferred to:',3)}</tr>
    ${[['Signature','sig'],['Name','name'],['Company','co'],['Date / Time','dt']].map(([t,k])=>`<tr class="lt-pc">${[0,1,2].map(i=>`${lab(t,1,true)}${val(pc(i,k),2)}`).join('')}</tr>`).join('')}`);
@@ -2319,10 +2329,10 @@ function sheetHTML(f,j,st){
    <tr class="lt-hd"><td>ID</td><td>Removed (Initials)</td><td>Remove Date/Time</td><td>Re-applied (Initials)</td><td>Re-apply Date/Time</td><td>Isolation ID</td><td>Removed (Initials)</td><td>Remove Date/Time</td><td>Re-apply Date/Time</td></tr>
    ${[0,1,2,3].map(prow).join('')}`);
   h+=tblock(`${bar('RESTORATION PROCEDURE — TABLE 1: ENERGY SOURCES')}<tr class="lt-hd"><td>ID</td><td colspan="5">Isolation ID &amp; Description</td><td>Restore Position</td><td colspan="2">Restoration Completed (Initials &amp; Time)</td></tr>
-   ${rest.map(s=>`<tr class="lt-row"><td class="lt-id">${esc(s.r.id)}</td><td colspan="5">${esc(s.r.desc)}</td><td><b>${esc(s.r.restore||'')}</b></td><td colspan="2" class="lt-done">${doneCell(d[s.k])}</td></tr>`).join('')}
+   ${rest.map(s=>`<tr class="lt-row"><td class="lt-id">${esc(s.r.id)}</td><td colspan="5">${esc(s.r.desc)}</td><td><b>${esc(s.r.restore||'')}</b></td><td colspan="2" class="lt-done">${doneCell(d[s.k],act(s.k))}</td></tr>`).join('')}
    <tr><td colspan="9" class="lt-nof">— NO FURTHER RESTORATION STEPS —</td></tr>`);
   const en=st&&st.end;
-  h+=tblock(`${bar('LOTO REMOVED (END)  —  Person in Charge')}<tr class="lt-pc">${lab('Signature',1,true)}${val(sigImg(en),3)}${lab('Name',1,true)}${val(esc(en?en.name:''),4)}</tr><tr class="lt-pc">${lab('Company',1,true)}${val(esc(en?en.company||'':''),3)}${lab('Date / Time',1,true)}${val(en?dts(en.at):'',4)}</tr>`);
+  h+=tblock(`${bar('LOTO REMOVED (END)  —  Person in Charge')}<tr class="lt-pc">${lab('Signature',1,true)}${val(en?sigImg(en):(st&&st.restDone&&!st.end?sigBtn('ltend','Sign'):''),3)}${lab('Name',1,true)}${val(esc(en?en.name:''),4)}</tr><tr class="lt-pc">${lab('Company',1,true)}${val(esc(en?en.company||'':''),3)}${lab('Date / Time',1,true)}${val(en?dts(en.at):'',4)}</tr>`);
   return h}
 function evidenceHTML(j,st){const items=[...st.iso,...st.rest].map(s=>[s,st.done[s.k]]).filter(([,e])=>e&&(e.photo||e.sig));
   if(!items.length)return '';
@@ -2362,6 +2372,16 @@ function stepCard(s,st,j,mine,cur){const e=st.done[s.k],r=s.r,rest=s.k.startsWit
        <p class="lt-hint">${rest?'Take a photo or sign to confirm this point is restored.':'The step is accepted when the photo shows the padlock and/or the red tag. Then the next ID opens.'}</p>`)
     :cur?`<p class="lt-hint">Waiting for ${esc(st.holderName||'the person in charge')}.</p>`:''}
   </article>`}
+function nextBar(j,st,mine){if(st.status==='closed')return `<div class="lt-next done">${IC.ok} LOTO closed — ${esc(st.end.name)}, ${dts(st.end.at)}</div>`;
+  if(!mine)return `<div class="lt-next">Person in charge: <b>${esc(st.holderName||'—')}</b></div>`;
+  let t,b;
+  if(!st.prep){t='Next: preparation before LOTO';b=`<button class="btn primary" data-ltprepdlg="${esc(j.id)}">Confirm PPE, instructions and kit</button>`}
+  else if(st.nextIso){const s=st.nextIso;t=`Next: <b>${esc(s.r.id)}</b> · ${esc(s.r.desc||'')} → isolate <b>${esc(s.r.pos||s.r.dissipate||'')}</b>`;b=`<button class="btn primary" data-ltphoto="${esc(j.id)}|${esc(s.k)}">${IC.cam} Photo of lock &amp; red tag</button>`}
+  else if(!st.est){t='Next: sign — LOTO established';b=`<button class="btn primary" data-ltest="${esc(j.id)}">${IC.pen} Sign</button>`}
+  else if(Object.keys(st.openPartial).length){t='Re-apply the removed isolation first';b=`<button class="btn" data-ltpart="${esc(j.id)}">Partial re-energisation</button>`}
+  else if(st.nextRest){const s=st.nextRest;t=`Isolated. When work is done, restore <b>${esc(s.r.id)}</b> · ${esc(s.r.desc||'')}`;b=`<button class="btn" data-ltphoto="${esc(j.id)}|${esc(s.k)}">${IC.cam} Photo</button><button class="btn" data-ltsigstep="${esc(j.id)}|${esc(s.k)}">${IC.pen} Sign</button>`}
+  else{t='Next: sign — LOTO removed';b=`<button class="btn primary" data-ltend="${esc(j.id)}">${IC.pen} Sign</button>`}
+  return `<div class="lt-next"><div>${t}</div><div class="lt-nextb">${b}</div></div>`}
 function vJob(id){const j=L.jobs.find(x=>x.id===id);if(!j)return nav('loto-active')+`<div class="card pad">${L.ready?'LOTO record not found.':'Loading…'}</div>`;
   const st=stateOf(j),f=j.form,mine=st.holder===S.meId;
   const stepsN=st.iso.length+st.rest.length,doneN=[...st.iso,...st.rest].filter(s=>st.done[s.k]).length;
@@ -2395,11 +2415,14 @@ function vJob(id){const j=L.jobs.find(x=>x.id===id);if(!j)return nav('loto-activ
    <div class="lt-hrow"><span>Equipment</span><b>${esc(f.equipment)}</b></div><div class="lt-hrow"><span>Purpose</span><b>${esc(f.purpose)}</b></div><div class="lt-hrow"><span>Turbine No.</span><b>${esc(j.turbine)}</b></div><div class="lt-hrow"><span>Date</span><b>${dts(j.createdAt)}</b></div></section>
   <div class="row spread lt-stline">${stChip(st.status)}<span class="muted">${doneN}/${stepsN} steps · person in charge: ${esc(st.holderName||'—')}</span></div>
   <div class="lt-prog"><i style="width:${stepsN?doneN/stepsN*100:0}%"></i></div>
+  ${nextBar(j,st,mine)}
+  <div class="lt-viewsw"><button class="chip" aria-pressed="true">Step by step</button><button class="chip" data-go="loto-s-${esc(j.id)}">Form view</button></div>
   ${body}
   <div class="lt-foot"><button class="btn" data-go="loto-s-${esc(j.id)}">Sheet view</button>${S.dl?`<button class="btn" data-ltpdf="${esc(j.id)}">PDF</button><button class="btn" data-ltblank="${esc(j.park)}~${esc(j.num)}">Blank form</button>`:''}${FIELD&&S.dl?`<button class="btn primary" data-ltexport="${esc(j.id)}">Send to online app</button>`:''}</div>`}
-function vSheetJob(id){const j=L.jobs.find(x=>x.id===id);if(!j)return nav('loto-active')+`<div class="card pad">Not found.</div>`;const st=stateOf(j);
-  return nav('loto-active')+`<button class="btn sm ghost" data-go="loto-j-${esc(id)}">← Back to the LOTO</button><div class="row spread lt-sheetbar"><h2 class="lt-h2">${esc(j.code)}</h2>${S.dl?`<button class="btn sm primary" data-ltpdf="${esc(id)}">PDF</button>`:''}</div>
-   <div class="lt-scroll"><article class="lt-doc">${sheetHTML(j.form,j,st)}${evidenceHTML(j,st)}</article></div>`}
+function vSheetJob(id){const j=L.jobs.find(x=>x.id===id);if(!j)return nav('loto-active')+`<div class="card pad">Not found.</div>`;const st=stateOf(j),mine=st.holder===S.meId;
+  return nav('loto-active')+`<button class="btn sm ghost" data-go="loto-j-${esc(id)}">← Back to the LOTO</button><div class="row spread lt-sheetbar"><h2 class="lt-h2">${esc(j.code)}</h2>${S.dl?`<button class="btn sm" data-ltpdf="${esc(id)}">PDF</button>`:''}</div>
+   ${nextBar(j,st,mine)}<div class="lt-viewsw"><button class="chip" data-go="loto-j-${esc(id)}">Step by step</button><button class="chip" aria-pressed="true">Form view</button><button class="chip" data-ltzoom="1">${L.actual?'Fit to screen':'Actual size'}</button></div>
+   <div class="lt-scroll"><article class="lt-doc">${sheetHTML(j.form,j,st,mine&&st.status!=='closed')}${evidenceHTML(j,st)}</article></div>`}
 function vActive(){const r=role();const js=L.jobs.filter(j=>can('editor')||j.createdBy===S.meId||stateOf(j).holder===S.meId);
   const q=L.q.toLowerCase();const list=js.filter(j=>!q||[j.code,j.form.site,j.form.equipment,j.turbine,j.name].join(' ').toLowerCase().includes(q));
   return nav('loto-active')+`${!FIELD?`<div class="row" style="gap:8px;margin:6px 0 12px;flex-wrap:wrap"><input class="lt-search" id="lt-q" placeholder="Search code, site, equipment, turbine" value="${esc(L.q)}"><button class="btn sm" data-ltimpfield="1">Import field LOTO file</button></div>`:''}
@@ -2476,7 +2499,7 @@ function vDash(){if(!can('admin'))return nav('loto')+`<div class="card pad">Admi
   <h3 class="lt-tblh">Technicians</h3>${Object.keys(techs).length?`<table class="lt-tab"><thead><tr><th>Technician</th><th>LOTOs</th><th>Steps</th><th>Photos</th><th>First</th><th>Last</th></tr></thead><tbody>${Object.values(techs).map(t=>`<tr><td>${esc(t.n)}</td><td>${t.jobs.size}</td><td>${t.steps}</td><td>${t.photos}</td><td>${hm(t.first)}</td><td>${hm(t.last)}</td></tr>`).join('')}</tbody></table>`:`<div class="card pad muted">No activity.</div>`}
   <h3 class="lt-tblh">Open LOTOs</h3><div class="lt-list">${open.map(j=>{const s=stateOf(j);return `<button class="lt-li" data-go="loto-j-${esc(j.id)}"><span class="mono">${esc(j.code)}</span><b>${esc(j.form.equipment)} · ${esc(j.form.site)} WTG ${esc(j.turbine)}</b><span class="muted">${esc(s.holderName||'')} · open ${dur(Date.now()-new Date(j.createdAt))}</span>${stChip(s.status)}</button>`}).join('')||'<div class="card pad muted">None.</div>'}</div>`}
 /* ---------- view router ---------- */
-function fitSheets(){document.querySelectorAll('.lt-scroll>.lt-doc').forEach(d=>{const w=d.parentElement.clientWidth;d.style.zoom=w&&w<880?String(w/880):''})}
+function fitSheets(){document.querySelectorAll('.lt-scroll>.lt-doc').forEach(d=>{const par=d.parentElement,w=par.clientWidth;if(w&&w<880&&!L.actual){const k=w/880;d.style.transform=`scale(${k})`;d.style.transformOrigin='0 0';par.style.height=Math.ceil(d.offsetHeight*k)+'px';par.style.overflow='hidden'}else{d.style.transform='';par.style.height='';par.style.overflow=''}})}
 window.addEventListener('resize',()=>fitSheets());
 function view(r){setTimeout(fitSheets,0);const g=gate();if(g)return nav('loto')+g;
   if(r==='loto')return vStart();if(r==='loto-active')return vActive();if(r==='loto-lib')return vLib();if(r==='loto-new')return vNew();if(r==='loto-users')return vUsers();if(r==='loto-dash')return vDash();
@@ -2557,7 +2580,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a')
   if(ds.ltstart)return startJob(ds.ltstart);
   if(ds.ltphoto){L.pick=ds.ltphoto.split('|');$('#ltphoto').click();return}
   if(ds.ltprep){if(!($('#lt-ppe').checked&&$('#lt-instr').checked&&$('#lt-kit').checked)){toast('Tick PPE, LOTO instructions and LOTO kit first');return}
-    try{await addEv(ds.ltprep,'prep',{ppe:true,instr:true,kit:true,comments:$('#lt-com').value.trim()})}catch(err){toast(dbMsg(err))}return}
+    try{await addEv(ds.ltprep,'prep',{ppe:true,instr:true,kit:true,comments:$('#lt-com').value.trim()});if(ds.fromdlg)closeSheet()}catch(err){toast(dbMsg(err))}return}
+  if(ds.ltzoom){L.actual=!L.actual;return render()}
+  if(ds.ltprepdlg){const jid=ds.ltprepdlg;openSheet(`<h2>Preparation before LOTO</h2><label class="lt-check big"><input type="checkbox" id="lt-ppe"> PPE</label><label class="lt-check big"><input type="checkbox" id="lt-instr"> LOTO instructions and/or schematics</label><label class="lt-check big"><input type="checkbox" id="lt-kit"> LOTO kit</label><label class="field"><span>Comments / notes</span><textarea id="lt-com" rows="2"></textarea></label><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-close>Cancel</button><button class="btn primary" data-ltprep="${esc(jid)}" data-fromdlg="1">Confirm and start isolation</button></div>`);return}
   if(ds.ltskip3){try{await addEv(ds.ltskip3,'skipt3',{})}catch(err){toast(dbMsg(err))}return}
   if(ds.ltest)return sigSheet('LOTO established by','Person in charge of the LOTO',true,async r=>{await addEv(ds.ltest,'est',r);toast('LOTO established. Test for absence of energy before work.')});
   if(ds.ltend)return sigSheet('LOTO removed (end)','Person in charge',true,async r=>{await addEv(ds.ltend,'end',r);toast('LOTO closed')});
