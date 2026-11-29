@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recuperar dados NQA</title>
+<style>body{font:16px system-ui,Segoe UI,Arial;margin:24px;max-width:760px}button{font-size:20px;padding:14px 22px;background:#702062;color:#fff;border:0;border-radius:10px;cursor:pointer}#log{white-space:pre-wrap;background:#f4f4f4;padding:12px;border-radius:8px;margin-top:16px;font-size:14px}</style></head><body>
+<h1>Recuperar dados da app de campo</h1><p>Este ecrã só lê os dados guardados neste navegador e guarda uma cópia num ficheiro. Não apaga nada.</p>
+<button id="go">Guardar tudo num ficheiro</button><div id="log">A verificar…</div>
+<script>
+const L=t=>document.getElementById('log').textContent+='\n'+t;
+const P=q=>new Promise((r,j)=>{q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const B=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function collect(){const out={when:new Date().toISOString(),dbs:{}};let n=0,nb=0;const names=new Set(['nqa_field','wtq_photos']);try{(await indexedDB.databases()).forEach(d=>d.name&&names.add(d.name))}catch(e){}
+for(const name of names){const db=await P(indexedDB.open(name));out.dbs[name]={};for(const s of db.objectStoreNames){const st=db.transaction(s).objectStore(s);const ks=await P(st.getAllKeys());const vs=await P(st.getAll());const rows=[];for(let i=0;i<ks.length;i++){let v=vs[i];if(v instanceof Blob){v={__blob:await B(v)};nb++}rows.push([ks[i],v]);n++}out.dbs[name][s]=rows}db.close()}
+out.ls={...localStorage};return {out,n,nb}}
+(async()=>{try{const {out,n,nb}=await collect();document.getElementById('log').textContent='Bases encontradas: '+Object.keys(out.dbs).join(', ')+'\nRegistos: '+n+'  ·  Fotos: '+nb;const docs=(out.dbs.nqa_field||{}).docs||[];const rep=docs.filter(([k,v])=>String(k).includes('assess')||(v&&v.tpl));L('Relatórios encontrados: '+rep.length);rep.forEach(([k,v])=>L(' • '+(v&&[v.tpl,v.wf,v.wtg,v.date,v.status].filter(Boolean).join(' · ')||k)))}catch(e){L('Erro: '+e)}})();
+document.getElementById('go').onclick=async()=>{try{const {out,n}=await collect();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='NQA_RECUPERAR.json';document.body.appendChild(a);a.click();L('\nFicheiro NQA_RECUPERAR.json guardado ('+n+' registos). Envie-o ao Claude.')}catch(e){L('Erro: '+e)}};
+</script></body></html>
