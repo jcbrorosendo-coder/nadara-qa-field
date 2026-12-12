@@ -2070,7 +2070,7 @@ function countryCard(a,locked){const ok=!!a.countryOk;
 function sheetName(){openSheet(`<h2>Welcome to Nadara QA Field</h2><p class="muted" style="margin-top:-6px">This app works without network. Everything is saved on this phone until you send it to the online app.</p>
   <form id="fname"><label class="field"><span>Your name (appears on inspections and signatures)</span><input id="me-name" required value="${esc(window.NQA_myName())}" autocomplete="name"></label>
   <div class="row" style="justify-content:flex-end"><button class="btn primary">Save</button></div></form>`);
-  $('#fname').onsubmit=e=>{e.preventDefault();const n=$('#me-name').value.trim();if(!n)return;window.NQA_setMyName(n);S.names[S.meId]=n;if(S.me)S.me.name=n;closeSheet();render();toast('Saved')}}
+  $('#fname').onsubmit=e=>{e.preventDefault();const n=$('#me-name').value.trim();if(!n)return;window.NQA_setMyName(n);S.names[S.meId]=n;if(S.me)S.me.name=n;const fin=()=>{closeSheet();render();toast('Saved')};if(S.user)S.user.me().then(m=>{S.me=m;S.avatars[m.id]=m.avatarUrl;fin()}).catch(fin);else fin()}}
 /* field package: export from the field app, import into the online app */
 async function exportPackage(aid,btn){const a=S.assess.find(x=>x.id===aid);if(!a)return;if(btn)btn.disabled=true;toast('Preparing the file…');
   try{const xs=S.actions.filter(x=>x.aid===aid);const ans=answersOf(a);const ids=new Set();
@@ -2789,7 +2789,7 @@ async function startJob(key){const [pid,num]=key.split('~');const f=formOf(pid,n
    <label class="field"><span>Turbine No.</span><input id="lt-turb" inputmode="numeric" placeholder="e.g. 07" required></label>
    <div class="lt-kv"><span>Date / time</span><b>Set automatically when you start</b><span>Person in charge</span><b>${esc(myName()||'—')}</b></div>
    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="lt-go">${IC.lock} Start LOTO</button></div>`);
-  $('#lt-go').onclick=async()=>{const mn=$('#lt-myname');if(mn){const v=mn.value.trim();if(v.length<3){mn.focus();return}try{localStorage.setItem('loto_name',v)}catch(e){}if(window.NQA_setMyName)NQA_setMyName(v);if(S.me&&!S.me.name)S.me.name=v}
+  $('#lt-go').onclick=async()=>{const mn=$('#lt-myname');if(mn){const v=mn.value.trim();if(v.length<3){mn.focus();return}try{localStorage.setItem('loto_name',v)}catch(e){}if(window.NQA_setMyName)NQA_setMyName(v);if(S.me&&!S.me.name){S.me.name=v;if(S.user)S.user.me().then(m=>{S.me=m;S.avatars[m.id]=m.avatarUrl;shell()}).catch(()=>{})}}
     const t=$('#lt-turb').value.trim();if(!t){$('#lt-turb').focus();return}
     const seq=L.jobs.filter(j=>j.park===pid&&j.num===num).length+1;const t3=t.replace(/\D/g,'').padStart(3,'0').slice(-3)||t.slice(0,3).toUpperCase();
     const code=String(f.code||`${pid.toUpperCase()}-${num}-___-____`).replace('____',String(seq).padStart(4,'0')).replace('___',t3);
