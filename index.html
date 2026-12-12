@@ -1346,7 +1346,7 @@ const TPL={
   blurb:'Remote substation: use of space, office and workstation (noise, lighting, desk, chair), electrical area interface, limited storage, waste points and site readiness.'},
  GEN:{k:'GEN',name:'General O&M Quality Audit',short:'General audit',tag:'General_audit',lab:'General audit',sections:GEN_SECTIONS,parts:GEN_PARTS,gen:true,
   blurb:'8-hour field audit of a wind farm in four sheets: one turbine top to bottom, substation and MV network, warehouse and waste centre, vehicles, PPE and site access. Pick the sheets you need.'},
- MCR:{k:'MCR',name:'Quality Assessment after Replacement of Main Component',short:'Main component',tag:'Main_component_QA',lab:'Main component',sections:MCR_SECTIONS,parts:[['COM','Common checks'],...MCR_COMPS],mcr:true,improve:[['obs','Observation','What was seen, where (finding and exact location)'],['prop','Recommended improvement','What should be done to correct or improve it']],types:WTQ_TYPES,
+ MCR:{k:'MCR',name:'Quality Assessment after Replacement of Main Component',short:'Main component replacement',tag:'Main_component_QA',lab:'Main component replacement',sections:MCR_SECTIONS,parts:[['COM','Common checks'],...MCR_COMPS],mcr:true,improve:[['obs','Observation','What was seen, where (finding and exact location)'],['prop','Recommended improvement','What should be done to correct or improve it']],types:WTQ_TYPES,
   blurb:'Quality check after a main component exchange (generator, gearbox, main shaft, transformer, blade, blade bearing, yaw ring, pitch cylinder): arrival, LOTO, lift and registration, component checklist, parameters, nacelle sealing and housekeeping.'},
  LEA:{k:'LEA',name:'Lifetime Extension Assessment',short:'Lifetime extension',tag:'Lifetime_extension',lab:'Lifetime extension',sections:LEA_SECTIONS,mk:true,doc:'lte',
   types:['V80-1.8 MW','V80-2.0 MW','V90-1.8 MW','V90-2.0 MW'],
@@ -1569,7 +1569,7 @@ function vHome(){
    <section class="stack" style="min-width:0">
     <div class="row"><input class="search" id="q" type="search" placeholder="Search wind farm, turbine or type" value="${esc(S.q)}" aria-label="Search assessments">
      <div class="chips">${[['all','All'],['open','In progress'],['done','Completed']].map(([k,t])=>`<button class="chip" data-filter="${k}" aria-pressed="${S.filter===k}">${t}</button>`).join('')}</div></div>
-    <div class="chips">${[['all','All types'],['GEN','General audit'],['WTQCIA','Turbine quality'],['MCR','Main component'],['LEA','Lifetime extension'],['SVSC','Service vehicles'],['WOQCIA','Warehouse'],['SWQCIA','Substation']].map(([k,t])=>`<button class="chip" data-tfilter="${k}" aria-pressed="${S.tfilter===k}">${t}</button>`).join('')}</div>
+    <div class="chips">${[['all','All types'],['GEN','General audit'],['WTQCIA','Turbine quality'],['MCR','Main component replacement'],['LEA','Lifetime extension'],['SVSC','Service vehicles'],['WOQCIA','Warehouse'],['SWQCIA','Substation']].map(([k,t])=>`<button class="chip" data-tfilter="${k}" aria-pressed="${S.tfilter===k}">${t}</button>`).join('')}</div>
     <div class="list">${list.length?list.map(aCard).join(''):emptyAssess(all.length)}</div>
    </section>
    <aside class="stack" style="min-width:0">
